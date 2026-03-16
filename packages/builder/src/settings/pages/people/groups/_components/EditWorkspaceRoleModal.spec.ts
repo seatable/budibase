@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/svelte"
 import { describe, expect, it, vi } from "vitest"
-import { Constants } from "@[REDACTED]/frontend-core"
+import { Constants } from "@budibase/frontend-core" // pragma: allowlist secret
 import MockBody from "@/test/mocks/MockBody.svelte"
 import MockLayout from "@/test/mocks/MockLayout.svelte"
 import MockModalContent from "@/test/mocks/MockModalContent.svelte"
@@ -15,7 +15,7 @@ const { apiMock, groupsMock } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock("@[REDACTED]/bbui", () => ({
+vi.mock("@budibase/bbui", () => ({ // pragma: allowlist secret
   Body: MockBody,
   Layout: MockLayout,
   ModalContent: MockModalContent,

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { Constants } from "@[REDACTED]/frontend-core"
+import { Constants } from "@budibase/frontend-core" // pragma: allowlist secret
 
 const {
   adminStore,
@@ -55,7 +55,7 @@ const {
   }
 })
 
-vi.mock("@[REDACTED]/bbui", async () => {
+vi.mock("@budibase/bbui", async () => { // pragma: allowlist secret
   const [
     { default: MockInput },
     { default: MockLayout },
