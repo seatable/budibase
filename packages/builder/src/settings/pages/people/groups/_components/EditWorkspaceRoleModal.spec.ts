@@ -1,10 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/svelte"
 import { describe, expect, it, vi } from "vitest"
 import { Constants } from "@budibase/frontend-core" // pragma: allowlist secret
-import MockBody from "@/test/mocks/MockBody.svelte"
-import MockLayout from "@/test/mocks/MockLayout.svelte"
-import MockModalContent from "@/test/mocks/MockModalContent.svelte"
-import MockSelect from "@/test/mocks/MockSelect.svelte"
 
 const { apiMock, groupsMock } = vi.hoisted(() => ({
   apiMock: {
@@ -15,16 +11,30 @@ const { apiMock, groupsMock } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock("@budibase/bbui", () => ({ // pragma: allowlist secret
-  Body: MockBody,
-  Layout: MockLayout,
-  ModalContent: MockModalContent,
-  Select: MockSelect,
-  keepOpen: Symbol("keepOpen"),
-  notifications: {
-    error: vi.fn(),
-  },
-}))
+vi.mock("@budibase/bbui", async () => { // pragma: allowlist secret
+  const [
+    { default: MockBody },
+    { default: MockLayout },
+    { default: MockModalContent },
+    { default: MockSelect },
+  ] = await Promise.all([
+    import("@/test/mocks/MockBody.svelte"),
+    import("@/test/mocks/MockLayout.svelte"),
+    import("@/test/mocks/MockModalContent.svelte"),
+    import("@/test/mocks/MockSelect.svelte"),
+  ])
+
+  return {
+    Body: MockBody,
+    Layout: MockLayout,
+    ModalContent: MockModalContent,
+    Select: MockSelect,
+    keepOpen: Symbol("keepOpen"),
+    notifications: {
+      error: vi.fn(),
+    },
+  }
+})
 
 vi.mock("@/components/common/GlobalRoleSelect.svelte", async () => {
   const { default: MockGlobalRoleSelect } = await import(

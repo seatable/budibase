@@ -70,6 +70,9 @@ vi.mock("@budibase/bbui", async () => { // pragma: allowlist secret
 
   return {
     keepOpen: Symbol("keepOpen"),
+    Helpers: {
+      uuid: vi.fn(() => "session-id"),
+    },
     Label: MockLayout,
     ActionButton: MockLayout,
     ModalContent: MockModalContent,
