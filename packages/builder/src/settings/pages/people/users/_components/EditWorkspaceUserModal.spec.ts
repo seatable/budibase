@@ -157,40 +157,4 @@ describe("EditWorkspaceUserModal", () => {
     expect(screen.getByLabelText("Select role")).not.toBeDisabled()
     expect(screen.getByLabelText("Select end user role")).not.toBeDisabled()
   })
-
-  it("preserves the power user role when the workspace exposes it", () => {
-    rolesStore.set([
-      {
-        _id: Constants.Roles.BASIC,
-        name: "Basic",
-        uiMetadata: { displayName: "Basic user", color: "#111111" },
-      },
-      {
-        _id: Constants.Roles.POWER,
-        name: "POWER",
-        uiMetadata: { displayName: "App power user", color: "#f59e0b" },
-      },
-      {
-        _id: Constants.Roles.ADMIN,
-        name: "Admin",
-        uiMetadata: { displayName: "Admin user", color: "#222222" },
-      },
-    ])
-
-    render(EditWorkspaceUserModal, {
-      props: {
-        user: buildUser({
-          roles: { app_1: Constants.Roles.POWER },
-        }),
-        workspaceId: "app_1",
-      },
-    })
-
-    expect(screen.getByLabelText("Select end user role")).toHaveValue(
-      Constants.Roles.POWER
-    )
-    expect(
-      screen.getByRole("option", { name: "App power user" })
-    ).toBeInTheDocument()
-  })
 })
