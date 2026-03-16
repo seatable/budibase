@@ -104,7 +104,7 @@
     fetchWorkspaceRoles(selectedWorkspaceIdsForSubmit, selectedWorkspaceRoleKey)
   }
   $: if (
-    selectedRole === Constants.BudibaseRoles.AppUser && // pragma: allowlist secret
+    selectedRole === Constants.BudibaseRoles.AppUser &&
     workspaceRolesLoaded &&
     !endUserRoleOptions.find(option => option.value === selectedEndUserRole)
   ) {
@@ -112,12 +112,11 @@
   }
   $: confirmDisabled =
     !selectedWorkspaceIdsForSubmit.length ||
-    (selectedRole === Constants.BudibaseRoles.AppUser && // pragma: allowlist secret
+    (selectedRole === Constants.BudibaseRoles.AppUser &&
       !workspaceRolesLoaded) ||
-    (selectedRole === Constants.BudibaseRoles.AppUser && // pragma: allowlist secret
+    (selectedRole === Constants.BudibaseRoles.AppUser &&
       workspaceRolesLoadFailed) ||
-    (selectedRole === Constants.BudibaseRoles.AppUser && // pragma: allowlist secret
-      !selectedEndUserRole)
+    (selectedRole === Constants.BudibaseRoles.AppUser && !selectedEndUserRole)
 
   export function reset() {
     selectedWorkspaceIds = []
