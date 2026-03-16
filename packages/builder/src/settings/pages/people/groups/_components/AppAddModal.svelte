@@ -8,8 +8,8 @@
     keepOpen,
     notifications,
   } from "@budibase/bbui"
+  import { API } from "@/api"
   import GlobalRoleSelect from "@/components/common/GlobalRoleSelect.svelte"
-  import { roles } from "@/stores/builder"
   import { appsStore } from "@/stores/portal/apps"
   import { groups } from "@/stores/portal/groups"
   import { Constants } from "@budibase/frontend-core"
@@ -27,13 +27,38 @@
   let selectedRole = Constants.BudibaseRoles.AppUser
   let selectedEndUserRole = Constants.Roles.BASIC
   let workspaceSearchTerm = ""
+  let workspaceRolesById = {}
+  let workspaceRolesLoadFailed = false
+  let workspaceRolesLoaded = false
+  let roleRequestId = 0
+
+  const builtInEndUserRoles = [Constants.Roles.BASIC, Constants.Roles.ADMIN]
+  const excludedRoleIds = [
+    ...builtInEndUserRoles,
+    Constants.Roles.PUBLIC,
+    Constants.Roles.CREATOR,
+    Constants.Roles.GROUP,
+  ]
 
   $: group = $groups.find(x => x._id === groupId)
-  $: roleColorLookup = ($roles || []).reduce((acc, role) => {
+  $: commonWorkspaceRoles = getCommonWorkspaceRoles(
+    selectedWorkspaceIdsForSubmit,
+    workspaceRolesById
+  )
+  $: roleColorLookup = commonWorkspaceRoles.reduce((acc, role) => {
     acc[role._id] = role.uiMetadata?.color
     return acc
   }, {})
-  $: endUserRoleOptions = [
+  $: customEndUserRoleOptions = commonWorkspaceRoles
+    .filter(role => !excludedRoleIds.includes(role._id))
+    .map(role => ({
+      label: role.uiMetadata?.displayName || role.name || "Custom role",
+      value: role._id,
+      color:
+        role.uiMetadata?.color ||
+        "var(--spectrum-global-color-static-magenta-400)",
+    }))
+  $: defaultEndUserRoleOptions = [
     {
       label: "Basic user",
       value: Constants.Roles.BASIC,
@@ -45,6 +70,10 @@
       color: roleColorLookup[Constants.Roles.ADMIN],
     },
   ]
+  $: endUserRoleOptions =
+    selectedWorkspaceIdsForSubmit.length && workspaceRolesLoaded
+      ? [...defaultEndUserRoleOptions, ...customEndUserRoleOptions]
+      : defaultEndUserRoleOptions
   $: assignedWorkspaceIds = groups.getGroupAppIds(group)
   $: workspaceOptions = Object.values(
     $appsStore.apps.reduce((acc, app) => {
@@ -63,15 +92,107 @@
   $: selectedWorkspaceIdsForSubmit = selectedWorkspaceIds.filter(id =>
     validOptionIds.includes(id)
   )
+  $: selectedWorkspaceRoleKey = selectedWorkspaceIdsForSubmit
+    .slice()
+    .sort()
+    .join("|")
+  $: if (!selectedWorkspaceRoleKey) {
+    workspaceRolesById = {}
+    workspaceRolesLoadFailed = false
+    workspaceRolesLoaded = false
+  } else {
+    fetchWorkspaceRoles(selectedWorkspaceIdsForSubmit, selectedWorkspaceRoleKey)
+  }
+  $: if (
+    selectedRole === Constants.BudibaseRoles.AppUser && // pragma: allowlist secret
+    workspaceRolesLoaded &&
+    !endUserRoleOptions.find(option => option.value === selectedEndUserRole)
+  ) {
+    selectedEndUserRole = Constants.Roles.BASIC
+  }
   $: confirmDisabled =
     !selectedWorkspaceIdsForSubmit.length ||
-    (selectedRole === Constants.BudibaseRoles.AppUser && !selectedEndUserRole)
+    (selectedRole === Constants.BudibaseRoles.AppUser && // pragma: allowlist secret
+      !workspaceRolesLoaded) ||
+    (selectedRole === Constants.BudibaseRoles.AppUser && // pragma: allowlist secret
+      workspaceRolesLoadFailed) ||
+    (selectedRole === Constants.BudibaseRoles.AppUser && // pragma: allowlist secret
+      !selectedEndUserRole)
 
   export function reset() {
     selectedWorkspaceIds = []
     selectedRole = Constants.BudibaseRoles.AppUser
     selectedEndUserRole = Constants.Roles.BASIC
     workspaceSearchTerm = ""
+    workspaceRolesById = {}
+    workspaceRolesLoadFailed = false
+    workspaceRolesLoaded = false
+  }
+
+  function getCommonWorkspaceRoles(workspaceIds, rolesById) {
+    if (!workspaceIds.length) {
+      return []
+    }
+
+    const roleLookups = workspaceIds
+      .map(workspaceId => {
+        const workspaceRoles = rolesById[workspaceId]
+        if (!workspaceRoles?.length) {
+          return null
+        }
+        return workspaceRoles.reduce((acc, role) => {
+          acc[role._id] = role
+          return acc
+        }, {})
+      })
+      .filter(Boolean)
+
+    if (roleLookups.length !== workspaceIds.length) {
+      return []
+    }
+
+    const [firstLookup, ...remainingLookups] = roleLookups
+    return Object.values(firstLookup).filter(role =>
+      remainingLookups.every(lookup => lookup[role._id])
+    )
+  }
+
+  async function fetchWorkspaceRoles(workspaceIds, workspaceRoleKey) {
+    const requestId = ++roleRequestId
+    workspaceRolesLoadFailed = false
+    workspaceRolesLoaded = false
+    try {
+      const responses = await Promise.all(
+        workspaceIds.map(async workspaceId => {
+          const response = await API.getRolesForApp(workspaceId)
+          return [workspaceId, response?.roles || []]
+        })
+      )
+      if (
+        requestId !== roleRequestId ||
+        workspaceRoleKey !== selectedWorkspaceRoleKey
+      ) {
+        return
+      }
+      workspaceRolesById = Object.fromEntries(responses)
+    } catch (error) {
+      if (
+        requestId !== roleRequestId ||
+        workspaceRoleKey !== selectedWorkspaceRoleKey
+      ) {
+        return
+      }
+      workspaceRolesById = {}
+      workspaceRolesLoadFailed = true
+      notifications.error("Error loading workspace roles")
+    } finally {
+      if (
+        requestId === roleRequestId &&
+        workspaceRoleKey === selectedWorkspaceRoleKey
+      ) {
+        workspaceRolesLoaded = true
+      }
+    }
   }
 
   const getWorkspaceRole = () => {
