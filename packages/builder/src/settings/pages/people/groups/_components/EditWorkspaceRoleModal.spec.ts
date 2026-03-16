@@ -26,6 +26,9 @@ vi.mock("@budibase/bbui", async () => { // pragma: allowlist secret
 
   return {
     Body: MockBody,
+    Helpers: {
+      uuid: vi.fn(() => "session-id"),
+    },
     Layout: MockLayout,
     ModalContent: MockModalContent,
     Select: MockSelect,
